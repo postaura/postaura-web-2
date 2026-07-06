@@ -1,0 +1,1 @@
+ALTER TABLE `businesses` ADD `useLogoColors` boolean DEFAULT true NOT NULL;

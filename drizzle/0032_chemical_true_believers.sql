@@ -1,0 +1,2 @@
+ALTER TABLE `scheduled_posts` MODIFY COLUMN `status` enum('queued','scheduled','posting','posted','partial','failed') NOT NULL DEFAULT 'queued';--> statement-breakpoint
+ALTER TABLE `scheduled_posts` ADD `platformResults` text;

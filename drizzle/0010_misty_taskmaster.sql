@@ -1,0 +1,1 @@
+ALTER TABLE `credit_transactions` MODIFY COLUMN `kind` enum('topup','charge','refund') NOT NULL;

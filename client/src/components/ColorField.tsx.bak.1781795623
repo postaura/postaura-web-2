@@ -1,0 +1,108 @@
+import { useState, useEffect } from "react";
+
+/**
+ * حقل اختيار لون متكامل: منتقٍ بصري + كتابة كود HEX يدوياً + لوحة ألوان جاهزة (Swatches).
+ * - value/onChange يعملان دائماً بصيغة "#RRGGBB".
+ * - حقل HEX يقبل الكتابة بـ # أو بدونها، ويتحقق من الصيغة قبل الاعتماد.
+ */
+
+// لوحة ألوان منسّقة جاهزة (مستوى أ) — تغطّي الأساسيات والدرجات الشائعة.
+const SWATCHES: string[] = [
+  "#FFFFFF", "#F5F5F5", "#9CA3AF", "#4B5563", "#1F2937", "#000000",
+  "#87CEEB", "#3B82F6", "#1B2559", "#0EA5E9", "#06B6D4", "#14B8A6",
+  "#22C55E", "#16A34A", "#84CC16", "#EAB308", "#F5A623", "#F97316",
+  "#E8503A", "#EF4444", "#DC2626", "#EC4899", "#A855F7", "#6B21A8",
+  "#6F4E37", "#C2A878", "#C9A24B", "#E8E2D5", "#0B2942", "#FF7A00",
+];
+
+function normalizeHex(input: string): string | null {
+  let v = input.trim().replace(/^#/, "");
+  if (/^[0-9a-fA-F]{3}$/.test(v)) {
+    v = v.split("").map((c) => c + c).join("");
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(v)) {
+    return "#" + v.toUpperCase();
+  }
+  return null;
+}
+
+export default function ColorField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (hex: string) => void;
+}) {
+  // النص الخام في حقل HEX (يسمح بالكتابة الحرة قبل التحقق)
+  const [draft, setDraft] = useState(value.replace(/^#/, ""));
+
+  // مزامنة الحقل عندما يتغيّر اللون من الخارج (المنتقي/اللوحة)
+  useEffect(() => {
+    setDraft(value.replace(/^#/, "").toUpperCase());
+  }, [value]);
+
+  function commitDraft(raw: string) {
+    const norm = normalizeHex(raw);
+    if (norm) onChange(norm);
+    else setDraft(value.replace(/^#/, "").toUpperCase()); // استرجاع آخر قيمة صحيحة
+  }
+
+  return (
+    <div className="rounded-xl border border-border p-3">
+      <p className="mb-2 text-xs text-muted-foreground">{label}</p>
+
+      {/* الصف العلوي: المنتقي البصري + حقل HEX */}
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          value={value}
+          onChange={(e) => onChange(e.target.value.toUpperCase())}
+          className="h-9 w-9 shrink-0 cursor-pointer rounded-lg border border-border bg-transparent p-0"
+          aria-label={label}
+        />
+        <div className="flex min-w-0 flex-1 items-center rounded-lg border border-border bg-background px-2">
+          <span className="select-none text-sm font-mono text-muted-foreground">#</span>
+          <input
+            type="text"
+            inputMode="text"
+            maxLength={7}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value.replace(/[^0-9a-fA-F]/g, "").toUpperCase())}
+            onBlur={(e) => commitDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitDraft((e.target as HTMLInputElement).value);
+              }
+            }}
+            placeholder="87CEEB"
+            className="w-full bg-transparent py-1.5 text-sm font-mono text-secondary outline-none placeholder:text-muted-foreground/50"
+            aria-label={`${label} HEX`}
+          />
+        </div>
+      </div>
+
+      {/* لوحة الألوان الجاهزة */}
+      <div className="mt-3 grid grid-cols-10 gap-1.5">
+        {SWATCHES.map((sw) => {
+          const active = value.toUpperCase() === sw.toUpperCase();
+          return (
+            <button
+              key={sw}
+              type="button"
+              onClick={() => onChange(sw.toUpperCase())}
+              title={sw}
+              aria-label={sw}
+              className={`press-scale aspect-square w-full rounded-md border transition-transform hover:scale-110 ${
+                active ? "ring-2 ring-offset-1 ring-secondary border-secondary" : "border-border/60"
+              }`}
+              style={{ backgroundColor: sw }}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
